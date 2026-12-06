@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ba-main-m-js04-r3
+  namespace: deployflow-test
+  labels: &id001
+    app.kubernetes.io/name: ba-main-m-js04-r3
+    app.kubernetes.io/managed-by: deployflow
+    app.kubernetes.io/instance: d5bf8a5f-869d-48fd-8ebf-cd223030104b
+spec:
+  replicas: 1
+  selector:
+    matchLabels: *id001
+  template:
+    metadata:
+      labels: *id001
+      annotations:
+        deployflow.io/config-sha256: 6fb6bca4df22f227a4c6a6680ba6b4108672a9ad4e693721fe9c079f18cb519e
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: ba-main-m-js04-r3
+        image: ghcr.io/damibegud/m-js04-room-reservations:50a9e7f3075a1fc5230dbbf6bc9683fbcc65ee06
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3204
+          name: http
+        envFrom:
+        - configMapRef:
+            name: ba-main-m-js04-r3-config
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: ba-main-m-js04-r3-pg
+              key: DATABASE_URL
+        - name: API_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: ba-main-m-js04-r3-pg
+              key: API_TOKEN
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: http
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: http
+        startupProbe:
+          httpGet:
+            path: /health/live
+            port: http
+          failureThreshold: 15
+          periodSeconds: 5
